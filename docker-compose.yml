@@ -1,0 +1,27 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - ~/.claude:/root/.claude:ro
+      - backend-data:/app/data
+      - ${CLAUDE_CLI_HOST_PATH:-/usr/local/bin/claude}:/usr/local/bin/claude:ro
+    environment:
+      - CLAUDE_CLI_PATH=/usr/local/bin/claude
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  backend-data:
