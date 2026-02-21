@@ -1,0 +1,35 @@
+# Backend
+backend/build/
+backend/.gradle/
+backend/gradle.properties
+backend/out/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# MCP Server
+mcp-server/node_modules/
+mcp-server/dist/
+
+# IDE
+.idea/
+*.iml
+*.iws
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+__MACOSX/
+
+# Uploads
+/tmp/claudie-uploads/
+
+# Environment
+.env
+.env.local
+
+# Claude
+.claude/settings.local.json

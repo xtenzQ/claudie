@@ -1,0 +1,13 @@
+server:
+  port: 8080
+  address: 0.0.0.0
+claude:
+  cli-path: ${CLAUDE_CLI_PATH:claude}
+  working-directory: ${CLAUDE_WORKING_DIR:${user.dir}}
+  upload-directory: ${CLAUDE_UPLOAD_DIR:/tmp/claudie-uploads}
+  mcp-server-path: ${CLAUDE_MCP_SERVER_PATH:${user.dir}/mcp-server/dist/index.js}
+spring:
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB

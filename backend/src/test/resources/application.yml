@@ -1,0 +1,5 @@
+claude:
+  cli-path: /usr/bin/echo
+  working-directory: ${java.io.tmpdir}/claudie-test
+  upload-directory: ${java.io.tmpdir}/claudie-test-uploads
+  mcp-server-path: /tmp/fake-mcp.js
