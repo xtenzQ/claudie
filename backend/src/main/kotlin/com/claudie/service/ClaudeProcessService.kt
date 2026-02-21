@@ -32,6 +32,9 @@ class ClaudeProcessService(
     @PostConstruct
     fun init() {
         mcpConfigPath = buildMcpConfigFile()
+        log.info("Claude CLI: {}", cliPath)
+        log.info("Working directory: {}", File(workingDirectory).canonicalPath)
+        log.info("MCP config: {}", mcpConfigPath)
     }
 
     fun startChat(
@@ -108,6 +111,7 @@ class ClaudeProcessService(
     }
 
     private fun buildMcpConfigFile(): String {
+        val resolvedMcpPath = File(mcpServerPath).canonicalPath
         val config =
             mapOf(
                 "mcpServers" to
@@ -115,7 +119,7 @@ class ClaudeProcessService(
                         "claudie" to
                             mapOf(
                                 "command" to "node",
-                                "args" to listOf(mcpServerPath),
+                                "args" to listOf(resolvedMcpPath),
                                 "env" to mapOf("BACKEND_URL" to "http://localhost:8080"),
                             ),
                     ),
@@ -134,9 +138,11 @@ class ClaudeProcessService(
         scope.launch {
             var process: Process? = null
             try {
+                val wrappedCommand =
+                    listOf("script", "-q", "/dev/null") + command
                 val processBuilder =
-                    ProcessBuilder(command)
-                        .directory(File(workingDirectory))
+                    ProcessBuilder(wrappedCommand)
+                        .directory(File(workingDirectory).canonicalFile)
                         .redirectErrorStream(false)
                 process = processBuilder.start()
                 activeProcesses[sessionId] = process

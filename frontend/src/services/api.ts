@@ -75,6 +75,27 @@ export async function importZip(file: File): Promise<{ imported: string[] }> {
   });
 }
 
+export async function fetchMessages(
+  sessionId: string,
+): Promise<{ role: "user" | "assistant"; content: string; timestamp: number }[]> {
+  return request<{ role: "user" | "assistant"; content: string; timestamp: number }[]>(
+    `/api/chat/sessions/${sessionId}/messages`,
+  );
+}
+
+export async function saveMessage(
+  sessionId: string,
+  role: "user" | "assistant",
+  content: string,
+  timestamp: number,
+): Promise<void> {
+  await request<void>(`/api/chat/sessions/${sessionId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role, content, timestamp }),
+  });
+}
+
 export async function answerQuestion(id: string, answers: Record<string, string>): Promise<void> {
   await request<void>(`/api/questions/${id}/answer`, {
     method: "POST",

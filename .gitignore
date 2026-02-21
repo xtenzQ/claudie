@@ -27,6 +27,9 @@ __MACOSX/
 # Uploads
 /tmp/claudie-uploads/
 
+# Database
+*.db
+
 # Environment
 .env
 .env.local

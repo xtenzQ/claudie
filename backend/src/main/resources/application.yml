@@ -3,10 +3,18 @@ server:
   address: 0.0.0.0
 claude:
   cli-path: ${CLAUDE_CLI_PATH:claude}
-  working-directory: ${CLAUDE_WORKING_DIR:${user.dir}}
+  working-directory: ${CLAUDE_WORKING_DIR:${user.dir}/..}
   upload-directory: ${CLAUDE_UPLOAD_DIR:/tmp/claudie-uploads}
-  mcp-server-path: ${CLAUDE_MCP_SERVER_PATH:${user.dir}/mcp-server/dist/index.js}
+  mcp-server-path: ${CLAUDE_MCP_SERVER_PATH:${user.dir}/../mcp-server/dist/index.js}
 spring:
+  datasource:
+    url: jdbc:sqlite:${CLAUDIE_DB_PATH:claudie.db}
+    driver-class-name: org.sqlite.JDBC
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
   servlet:
     multipart:
       max-file-size: 50MB

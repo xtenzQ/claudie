@@ -1,7 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 import type { ChatMessage, PendingQuestion } from "@/types/claude";
 import { useClaudeWebSocket } from "@/hooks/useClaudeWebSocket";
-import { registerSession, answerQuestion, declineQuestion } from "@/services/api";
+import {
+  registerSession,
+  answerQuestion,
+  declineQuestion,
+  saveMessage,
+  fetchMessages,
+} from "@/services/api";
 import { ChatMessageList } from "@/components/chat/ChatMessageList";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { SessionSidebar } from "@/components/chat/SessionSidebar";
@@ -20,18 +26,30 @@ export function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const streamedTextRef = useRef("");
   const firstMessageRef = useRef<string | null>(null);
+  const pendingMessagesRef = useRef<ChatMessage[]>([]);
 
   const handleTextDelta = useCallback((text: string) => {
     streamedTextRef.current += text;
     setStreamedText(streamedTextRef.current);
   }, []);
 
-  const handleSessionId = useCallback((sessionId: string) => {
-    setCurrentSessionId(sessionId);
+  const handleSessionId = useCallback(async (sessionId: string) => {
     if (firstMessageRef.current) {
-      registerSession(sessionId, firstMessageRef.current.slice(0, 50)).catch(() => {});
+      const title = firstMessageRef.current.slice(0, 50);
       firstMessageRef.current = null;
+      try {
+        await registerSession(sessionId, title);
+      } catch {
+        // silently fail
+      }
     }
+
+    for (const msg of pendingMessagesRef.current) {
+      saveMessage(sessionId, msg.role, msg.content, msg.timestamp).catch(() => {});
+    }
+    pendingMessagesRef.current = [];
+
+    setCurrentSessionId(sessionId);
   }, []);
 
   const handleStreamStart = useCallback(() => {
@@ -49,10 +67,19 @@ export function ChatPage() {
         timestamp: Date.now(),
       };
       setMessages((prev) => [...prev, assistantMessage]);
+
+      if (currentSessionId) {
+        saveMessage(
+          currentSessionId,
+          assistantMessage.role,
+          assistantMessage.content,
+          assistantMessage.timestamp,
+        ).catch(() => {});
+      }
     }
     streamedTextRef.current = "";
     setStreamedText("");
-  }, []);
+  }, [currentSessionId]);
 
   const handleQuestion = useCallback((question: PendingQuestion) => {
     setPendingQuestion(question);
@@ -89,7 +116,10 @@ export function ChatPage() {
       };
       setMessages((prev) => [...prev, userMessage]);
 
-      if (!currentSessionId) {
+      if (currentSessionId) {
+        saveMessage(currentSessionId, userMessage.role, userMessage.content, userMessage.timestamp).catch(() => {});
+      } else {
+        pendingMessagesRef.current.push(userMessage);
         firstMessageRef.current = text;
       }
 
@@ -106,12 +136,25 @@ export function ChatPage() {
     cancel();
   }, [cancel]);
 
-  const handleSelectSession = useCallback((sessionId: string) => {
+  const handleSelectSession = useCallback(async (sessionId: string) => {
     setCurrentSessionId(sessionId);
-    setMessages([]);
     setStreamedText("");
     streamedTextRef.current = "";
     setSidebarOpen(false);
+
+    try {
+      const stored = await fetchMessages(sessionId);
+      setMessages(
+        stored.map((m) => ({
+          id: crypto.randomUUID(),
+          role: m.role,
+          content: m.content,
+          timestamp: m.timestamp,
+        })),
+      );
+    } catch {
+      setMessages([]);
+    }
   }, []);
 
   const handleNewChat = useCallback(() => {
@@ -119,6 +162,7 @@ export function ChatPage() {
     setMessages([]);
     setStreamedText("");
     streamedTextRef.current = "";
+    pendingMessagesRef.current = [];
     setSidebarOpen(false);
   }, []);
 

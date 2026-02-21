@@ -3,3 +3,11 @@ claude:
   working-directory: ${java.io.tmpdir}/claudie-test
   upload-directory: ${java.io.tmpdir}/claudie-test-uploads
   mcp-server-path: /tmp/fake-mcp.js
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false

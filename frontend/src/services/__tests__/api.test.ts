@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   fetchSessions,
   registerSession,
+  fetchMessages,
+  saveMessage,
   fetchAgents,
   getAgent,
   createAgent,
@@ -68,6 +70,35 @@ describe("registerSession", () => {
     expect(body.sessionId).toBe("s1");
     expect(body.title).toBe("My Chat");
     expect(body.createdAt).toBeDefined();
+  });
+});
+
+describe("fetchMessages", () => {
+  it("returns messages for a session", async () => {
+    const messages = [
+      { role: "user", content: "Hello", timestamp: 1000 },
+      { role: "assistant", content: "Hi", timestamp: 2000 },
+    ];
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(messages));
+
+    const result = await fetchMessages("sess-1");
+
+    expect(fetch).toHaveBeenCalledWith(`${API_BASE}/api/chat/sessions/sess-1/messages`, undefined);
+    expect(result).toEqual(messages);
+  });
+});
+
+describe("saveMessage", () => {
+  it("sends POST with message data", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(textResponse("", 200));
+
+    await saveMessage("sess-1", "user", "Hello", 1000);
+
+    const [url, options] = vi.mocked(fetch).mock.calls[0];
+    expect(url).toBe(`${API_BASE}/api/chat/sessions/sess-1/messages`);
+    expect(options?.method).toBe("POST");
+    const body = JSON.parse(options?.body as string);
+    expect(body).toEqual({ role: "user", content: "Hello", timestamp: 1000 });
   });
 });
 
